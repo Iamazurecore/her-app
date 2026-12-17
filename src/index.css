@@ -87,22 +87,28 @@ input[type='date'], input[type='time'] { -webkit-appearance: none; appearance: n
 .field:focus { border-color: rgb(var(--accent)); box-shadow: 0 0 0 3px rgb(var(--accent) / 0.18); }
 .field::placeholder { color: rgb(var(--mute) / 0.8); }
 
-/* Raised, tactile buttons: a solid "side" under the face that compresses on press. */
-.btn-3d {
-  background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 55%);
-  box-shadow: 0 4px 0 rgb(var(--accentdeep)), 0 12px 20px -10px rgb(var(--accent) / 0.7);
+/* Raised, tactile buttons. Face + a deeper "side" + soft drop shadow; pressing
+   moves the face down onto its side. All colours come from theme variables so
+   light and dark mode each get correct, darker-than-face depth. */
+.btn-3d, .btn-3d-soft, .btn-3d-line, .btn-3d-danger, .btn-3d-red {
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
-.btn-3d:active { transform: translateY(3px) !important; box-shadow: 0 1px 0 rgb(var(--accentdeep)), 0 4px 8px -6px rgb(var(--accent) / 0.6); }
-.btn-3d-soft { box-shadow: 0 3px 0 rgb(var(--soft)); transition: transform 0.12s ease, box-shadow 0.12s ease; }
-.btn-3d-soft:active { transform: translateY(2px) !important; box-shadow: 0 1px 0 rgb(var(--soft)); }
-.btn-3d-line { box-shadow: 0 3px 0 rgb(var(--line)); transition: transform 0.12s ease, box-shadow 0.12s ease; }
-.btn-3d-line:active { transform: translateY(2px) !important; box-shadow: 0 1px 0 rgb(var(--line)); }
-.btn-3d-red {
-  background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 55%);
-  box-shadow: 0 4px 0 #a51d2d, 0 12px 20px -10px rgb(220 38 38 / 0.6); transition: transform 0.12s ease, box-shadow 0.12s ease;
+.btn-3d {
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / var(--gloss)), rgb(255 255 255 / 0) 55%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / var(--gloss)), 0 4px 0 rgb(var(--accentdeep)), 0 10px 18px -8px rgb(var(--drop) / var(--drop-a));
 }
-.btn-3d-red:active { transform: translateY(3px) !important; box-shadow: 0 1px 0 #a51d2d; }
+.btn-3d:active { transform: translateY(3px) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / var(--gloss)), 0 1px 0 rgb(var(--accentdeep)), 0 3px 6px -4px rgb(var(--drop) / var(--drop-a)); }
+.btn-3d-soft { box-shadow: 0 3px 0 rgb(var(--side-soft)), 0 8px 14px -10px rgb(var(--drop) / var(--drop-a)); }
+.btn-3d-soft:active { transform: translateY(2px) !important; box-shadow: 0 1px 0 rgb(var(--side-soft)); }
+.btn-3d-line { box-shadow: 0 3px 0 rgb(var(--side-line)), 0 8px 14px -10px rgb(var(--drop) / var(--drop-a)); }
+.btn-3d-line:active { transform: translateY(2px) !important; box-shadow: 0 1px 0 rgb(var(--side-line)); }
+.btn-3d-danger { box-shadow: 0 3px 0 rgb(var(--side-danger)); }
+.btn-3d-danger:active { transform: translateY(2px) !important; box-shadow: 0 1px 0 rgb(var(--side-danger)); }
+.btn-3d-red {
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / var(--gloss)), rgb(255 255 255 / 0) 55%);
+  box-shadow: 0 4px 0 rgb(var(--side-red)), 0 10px 18px -8px rgb(0 0 0 / 0.35);
+}
+.btn-3d-red:active { transform: translateY(3px) !important; box-shadow: 0 1px 0 rgb(var(--side-red)); }
 
 /* Streak flame: layered flicker, rising embers, breathing glow */
 .fl-outer, .fl-mid, .fl-core { transform-box: fill-box; transform-origin: 50% 100%; }

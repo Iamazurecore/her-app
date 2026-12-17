@@ -7,17 +7,27 @@ import { deleteImage, storeImage, updateProfile } from '../lib/actions';
 import { useData } from '../lib/data';
 import { overallStreak, totalCompleted } from '../lib/engine';
 import { go } from '../lib/router';
+import { isDark, useSettings } from '../lib/settings';
 import type { BackgroundPreset, FrameId, Profile as ProfileT } from '../lib/types';
 import { Stat } from './Home';
 
 const floralSvg = encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><g fill='#FF69B4' fill-opacity='0.22'>${[0, 72, 144, 216, 288].map((a) => `<ellipse cx='20' cy='14' rx='4' ry='6' transform='rotate(${a} 20 20)'/>`).join('')}${[0, 72, 144, 216, 288].map((a) => `<ellipse cx='50' cy='44' rx='3' ry='4.5' transform='rotate(${a} 50 48)'/>`).join('')}</g><circle cx='20' cy='20' r='2.4' fill='#FF69B4' fill-opacity='.5'/><circle cx='50' cy='48' r='1.8' fill='#FF69B4' fill-opacity='.5'/></svg>`);
 
-export const BACKGROUNDS: { id: Exclude<BackgroundPreset, 'custom'>; name: string; style: React.CSSProperties }[] = [
-  { id: 'blush', name: 'Soft blush', style: { background: 'linear-gradient(160deg, #FFD9E8 0%, #FFF4F8 70%)' } },
-  { id: 'petal', name: 'Pink aesthetic', style: { backgroundColor: '#FFC8DD', backgroundImage: 'radial-gradient(rgb(255 255 255 / .55) 1.5px, transparent 1.6px)', backgroundSize: '16px 16px' } },
-  { id: 'floral', name: 'Floral', style: { backgroundColor: '#FFF3F7', backgroundImage: `url("data:image/svg+xml,${floralSvg}")`, backgroundSize: '64px 64px' } },
-  { id: 'white', name: 'Minimal white', style: { background: '#FFFFFF', boxShadow: 'inset 0 -1px 0 rgb(0 0 0 / .06)' } },
-  { id: 'black', name: 'Black', style: { background: 'radial-gradient(80% 120% at 80% 0%, #3a1426 0%, #0A0A0A 60%)' } },
+/**
+ * Banner presets follow the theme and the chosen accent: soft and airy in light
+ * mode, deep and moody in dark mode, so a black screen never has a glaring pink
+ * block on top. "Minimal white" and "Black" are deliberate choices and stay as named.
+ */
+export const BACKGROUNDS: { id: Exclude<BackgroundPreset, 'custom'>; name: string; style: (dark: boolean) => React.CSSProperties }[] = [
+  { id: 'blush', name: 'Soft blush', style: (d) => ({ background: d
+    ? 'linear-gradient(160deg, rgb(var(--accent) / .32) 0%, rgb(var(--blush)) 45%, rgb(var(--bg)) 100%)'
+    : 'linear-gradient(160deg, rgb(var(--soft)) 0%, rgb(var(--blush)) 75%)' }) },
+  { id: 'petal', name: 'Pink aesthetic', style: (d) => ({
+    backgroundColor: d ? 'rgb(var(--blush))' : 'rgb(var(--soft))',
+    backgroundImage: `radial-gradient(${d ? 'rgb(var(--accent) / .28)' : 'rgb(255 255 255 / .6)'} 1.5px, transparent 1.6px)`, backgroundSize: '16px 16px' }) },
+  { id: 'floral', name: 'Floral', style: (d) => ({ backgroundColor: d ? 'rgb(var(--bg2))' : 'rgb(var(--blush))', backgroundImage: `url("data:image/svg+xml,${floralSvg}")`, backgroundSize: '64px 64px' }) },
+  { id: 'white', name: 'Minimal white', style: () => ({ background: '#FFFFFF', boxShadow: 'inset 0 -1px 0 rgb(0 0 0 / .06)' }) },
+  { id: 'black', name: 'Black', style: () => ({ background: 'radial-gradient(80% 120% at 80% 0%, #3a1426 0%, #0A0A0A 60%)' }) },
 ];
 
 /** Width / height of the profile banner (used when positioning a background photo). */
@@ -28,9 +38,10 @@ const bannerBtn = 'tap grid place-items-center h-10 w-10 rounded-full bg-black/7
 
 function useBannerStyle(preset: BackgroundPreset, bgId?: string): React.CSSProperties {
   const url = useImageUrl(preset === 'custom' ? bgId : undefined);
+  const dark = isDark(useSettings());
   return preset === 'custom' && url
     ? { backgroundImage: `url(${url})`, backgroundSize: 'cover', backgroundPosition: 'center' }
-    : BACKGROUNDS.find((b) => b.id === preset)?.style ?? BACKGROUNDS[0].style;
+    : (BACKGROUNDS.find((b) => b.id === preset) ?? BACKGROUNDS[0]).style(dark);
 }
 
 export function Profile() {
@@ -106,6 +117,7 @@ function EditProfileSheet({ open, onClose, profile }: { open: boolean; onClose: 
   }
   const draft = d ?? (profile as Draft);
   const bgStyle = useBannerStyle(draft.backgroundPreset, draft.backgroundId);
+  const dark = isDark(useSettings());
   const set = (p: Partial<Draft>) => setD((x) => ({ ...(x ?? draft), ...p }));
 
   const [crop, setCrop] = useState<(CropRequest & { kind: 'avatar' | 'bg' }) | null>(null);
@@ -183,12 +195,12 @@ function EditProfileSheet({ open, onClose, profile }: { open: boolean; onClose: 
       <div className="grid grid-cols-3 gap-2.5 mb-2">
         {BACKGROUNDS.map((b) => (
           <button key={b.id} type="button" onClick={() => set({ backgroundPreset: b.id })} aria-pressed={draft.backgroundPreset === b.id}
-            className={cx('tap h-16 rounded-card-sm border-2 flex items-end p-1.5', draft.backgroundPreset === b.id ? 'border-accent' : 'border-line/60')} style={b.style}>
+            className={cx('tap h-16 rounded-card-sm border-2 flex items-end p-1.5', draft.backgroundPreset === b.id ? 'border-accent' : 'border-line/60')} style={b.style(dark)}>
             <span className={cx('text-[10.5px] font-medium rounded-full px-2 py-0.5', b.id === 'black' ? 'bg-white/15 text-white' : 'bg-black/70 text-white')}>{b.name}</span>
           </button>
         ))}
         <button type="button" onClick={() => (draft.backgroundId ? set({ backgroundPreset: 'custom' }) : bgInput.current?.click())} aria-pressed={draft.backgroundPreset === 'custom'}
-          className={cx('tap h-16 rounded-card-sm border-2 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium bg-ink text-bg', draft.backgroundPreset === 'custom' ? 'border-accent' : 'border-transparent')}>
+          className={cx('tap h-16 rounded-card-sm border-2 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium bg-surface text-accentink', draft.backgroundPreset === 'custom' ? 'border-accent' : 'border-dashed border-accent/50')}>
           <ImagePlus size={17} />{draft.backgroundId ? 'My photo' : 'Upload'}
         </button>
       </div>

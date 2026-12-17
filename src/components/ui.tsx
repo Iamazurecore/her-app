@@ -26,7 +26,7 @@ export function Button({
         variant === 'soft' && 'bg-blush text-accentink btn-3d-soft',
         variant === 'ghost' && 'text-ink/80 hover:bg-bg2',
         variant === 'outline' && 'border border-line text-ink bg-surface btn-3d-line',
-        variant === 'danger' && 'bg-red-500/10 text-red-600 dark:text-red-400 shadow-[0_3px_0_rgb(239_68_68/0.22)] active:translate-y-0.5',
+        variant === 'danger' && 'bg-red-500/10 text-red-600 dark:text-red-400 btn-3d-danger',
         className,
       )}
     >

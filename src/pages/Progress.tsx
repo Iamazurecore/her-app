@@ -2,7 +2,7 @@ import { BarChart3, CalendarHeart } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Area, AreaChart, Bar as RBar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Calendar, Legend, MonthNav, type CalTone } from '../components/Calendar';
-import { Flame, FlowerSprig } from '../components/decor';
+import { Flame } from '../components/decor';
 import { Bar, Card, Empty, PageHeader, SectionTitle } from '../components/ui';
 import { useData } from '../lib/data';
 import { addDays, fmtMonthName, fmtShort, minDate, monthEnd, monthOf, monthStart } from '../lib/dates';
@@ -177,14 +177,13 @@ function Report({ s, isCurrent }: { s: MonthStats; isCurrent: boolean }) {
   const name = fmtMonthName(s.month);
   const lines: string[] = [];
   lines.push(`You completed ${Math.round(s.rate * 100)}% of your scheduled habits${isCurrent ? ' so far' : ''}.`);
-  if (s.longestRun.task && s.longestRun.days > 1) lines.push(`You kept your ${s.longestRun.task.title.toLowerCase()} streak going for ${s.longestRun.days} in a row.`);
+  if (s.longestRun.task && s.longestRun.days > 1) lines.push(`Your longest run was ${s.longestRun.days} in a row on “${s.longestRun.task.title}”.`);
   if (s.goalsAchieved.length) lines.push(`You achieved ${s.goalsAchieved.length} personal goal${s.goalsAchieved.length > 1 ? 's' : ''}.`);
   if (s.rewardsUnlocked.length) lines.push(`You unlocked ${s.rewardsUnlocked.length} reward${s.rewardsUnlocked.length > 1 ? 's' : ''}.`);
-  if (s.bestHabit && s.habits.length > 1) lines.push(`Your strongest habit was ${s.bestHabit.task.title.toLowerCase()}.`);
+  if (s.bestHabit && s.habits.length > 1) lines.push(`Your strongest habit was “${s.bestHabit.task.title}”.`);
   if (s.tasksCompleted) lines.push(`You ticked off ${s.tasksCompleted} to-do${s.tasksCompleted > 1 ? 's' : ''}.`);
   return (
     <Card className="relative overflow-hidden mt-4 p-5">
-      <FlowerSprig className="absolute -right-4 -bottom-6 w-36 text-accent/50" />
       <p className="text-[11.5px] uppercase tracking-[0.18em] text-accentink flex items-center gap-1.5"><CalendarHeart size={13} /> {isCurrent ? 'This month so far' : 'Monthly report'}</p>
       <h2 className="text-[26px] font-medium mt-1">My <span className="italic">{name}</span> progress</h2>
       <ul className="mt-3 space-y-1.5 relative">

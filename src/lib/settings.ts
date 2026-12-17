@@ -122,7 +122,18 @@ export function applyTheme(s: AppSettings) {
       };
   vars['--accent'] = trip(acc);
   // the 'side' of raised buttons: a deeper shade of the accent
-  vars['--accentdeep'] = trip(mix(acc, black, dark ? 0.45 : 0.28));
+  // Raised buttons: every face gets a "side" that is always a DEEPER shade of
+  // that same face (never lighter), plus a neutral drop shadow in dark mode so
+  // nothing looks lit from below.
+  const blushFace = dark ? mix(acc, black, 0.78) : mix(acc, white, 0.9);
+  vars['--accentdeep'] = trip(mix(acc, black, dark ? 0.5 : 0.28));
+  vars['--side-soft'] = trip(dark ? mix(blushFace, black, 0.55) : mix(acc, white, 0.7));
+  vars['--side-line'] = dark ? '4 4 4' : trip(mix(acc, white, 0.8));
+  vars['--side-danger'] = dark ? '58 12 18' : '246 198 200';
+  vars['--side-red'] = dark ? '110 18 30' : '165 29 45';
+  vars['--drop'] = dark ? '0 0 0' : trip(acc);
+  vars['--drop-a'] = dark ? '0.65' : '0.45';
+  vars['--gloss'] = dark ? '0.10' : '0.22';
   vars['--onaccent'] = trip(contrast(acc, white) >= 3 ? white : plum);
   vars['--font-display'] = FONTS[s.font];
   vars['--font-body'] = s.font === 'nunito' ? FONTS.nunito : "'DM Sans', system-ui, sans-serif";
