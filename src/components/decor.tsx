@@ -6,38 +6,57 @@ import { cx } from './ui';
 
 // ───────────────────────── Streak flame ─────────────────────────
 
+/**
+ * Lit flames burn: three layers flicker at different speeds, embers drift up
+ * and the glow breathes. Unlit flames are a still, grey outline.
+ * All motion is CSS and switches off under prefers-reduced-motion.
+ */
 export function Flame({ size = 40, state = 'active', className }: { size?: number; state?: 'inactive' | 'active' | 'milestone'; className?: string }) {
   const id = useId().replace(/:/g, '');
   const live = state !== 'inactive';
+  const embers = live && size >= 30;
   return (
     <span className={cx('relative inline-grid place-items-center', className)} style={{ width: size, height: size }} aria-hidden>
-      {live && <span className="flame-glow absolute inset-[8%] rounded-full" style={{ background: 'radial-gradient(circle, rgb(var(--accent) / 0.55), transparent 65%)', filter: 'blur(6px)' }} />}
-      <svg viewBox="0 0 64 64" width={size} height={size} className={cx('relative', live && 'flame-live')}>
+      {live && (
+        <span className={cx('flame-glow absolute rounded-full', state === 'milestone' ? 'inset-[-8%]' : 'inset-[6%]')}
+          style={{ background: 'radial-gradient(circle at 50% 62%, rgb(var(--accent) / 0.6), rgb(255 140 120 / 0.25) 45%, transparent 68%)', filter: 'blur(5px)' }} />
+      )}
+      {state === 'milestone' && <span className="flame-ring absolute inset-[4%] rounded-full border-2 border-accent/50" />}
+      <svg viewBox="0 0 64 64" width={size} height={size} className="relative overflow-visible">
         <defs>
-          <linearGradient id={`f${id}`} x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0" stopColor={live ? 'rgb(var(--accent))' : 'rgb(var(--mute) / 0.5)'} />
-            <stop offset="1" stopColor={live ? '#FF9F9F' : 'rgb(var(--mute) / 0.3)'} />
+          <linearGradient id={`o${id}`} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="rgb(var(--accent))" />
+            <stop offset="0.6" stopColor="#FF7A8A" />
+            <stop offset="1" stopColor="#FFB199" />
           </linearGradient>
-          <linearGradient id={`i${id}`} x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0" stopColor="#FFE3EF" />
-            <stop offset="1" stopColor="#FFFFFF" stopOpacity="0.6" />
+          <linearGradient id={`m${id}`} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#FF9CC5" />
+            <stop offset="1" stopColor="#FFD3C2" />
+          </linearGradient>
+          <linearGradient id={`c${id}`} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#FFFFFF" />
+            <stop offset="1" stopColor="#FFF1F6" stopOpacity="0.7" />
           </linearGradient>
         </defs>
-        <path d="M32 4c3 9 14 15 14 30 0 10-6 22-14 22S18 44 18 34c0-7 3-11 6-14 0 5 2 8 5 9-1-10 1-18 3-25z" fill={`url(#f${id})`} />
-        {live && <path d="M32 30c2 5 7 8 7 15 0 5-3 9-7 9s-7-4-7-9c0-3 1-5 3-7 0 3 1 4 3 5 0-5 0-9 1-13z" fill={`url(#i${id})`} />}
+        {live ? (
+          <>
+            <path className="fl-outer" d="M32 3c3 9 15 16 15 31 0 11-7 23-15 23S17 45 17 34c0-7 3-12 7-15 0 5 2 9 5 10-1-10 1-18 3-26z" fill={`url(#o${id})`} />
+            <path className="fl-mid" d="M32 20c2 6 10 10 10 20 0 8-5 15-10 15s-10-7-10-15c0-4 2-7 4-9 0 3 1 6 3 7 0-7 1-12 3-18z" fill={`url(#m${id})`} />
+            <path className="fl-core" d="M32 33c2 4 6 7 6 13 0 5-3 8-6 8s-6-3-6-8c0-3 1-5 3-6 0 2 1 3 2 4 0-4 0-7 1-11z" fill={`url(#c${id})`} />
+            {embers && (
+              <>
+                <circle className="fl-ember" cx="26" cy="20" r="1.6" fill="#FFB3D1" style={{ animationDelay: '0s' }} />
+                <circle className="fl-ember" cx="38" cy="16" r="1.2" fill="#FFD0B8" style={{ animationDelay: '0.7s' }} />
+                <circle className="fl-ember" cx="31" cy="12" r="1.4" fill="#FF9CC5" style={{ animationDelay: '1.3s' }} />
+              </>
+            )}
+          </>
+        ) : (
+          <path d="M32 3c3 9 15 16 15 31 0 11-7 23-15 23S17 45 17 34c0-7 3-12 7-15 0 5 2 9 5 10-1-10 1-18 3-26z"
+            fill="rgb(var(--mute) / 0.12)" stroke="rgb(var(--mute) / 0.55)" strokeWidth="2" strokeLinejoin="round" />
+        )}
       </svg>
-      {state === 'milestone' && <Sparkle className="absolute -top-1 -right-1 text-accent" size={size * 0.32} />}
     </span>
-  );
-}
-
-// ───────────────────────── Small motifs ─────────────────────────
-
-export function Sparkle({ size = 14, className }: { size?: number; className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} className={className} aria-hidden>
-      <path d="M12 2c.6 4.6 2.4 7.4 10 10-7.6 2.6-9.4 5.4-10 10-.6-4.6-2.4-7.4-10-10 7.6-2.6 9.4-5.4 10-10z" fill="currentColor" />
-    </svg>
   );
 }
 

@@ -93,7 +93,7 @@ export function Settings() {
           <Segmented value={s.cardStyle} onChange={(cardStyle) => setSettings({ cardStyle })} options={[{ value: 'soft', label: 'Soft' }, { value: 'outlined', label: 'Outlined' }, { value: 'glass', label: 'Glass' }]} /></div>
         <div><p className="text-[13px] font-medium text-ink/80 mb-2">Roundness</p>
           <Segmented value={s.radius} onChange={(radius) => setSettings({ radius })} options={[{ value: 'subtle', label: 'Subtle' }, { value: 'rounded', label: 'Rounded' }, { value: 'pillowy', label: 'Pillowy' }]} /></div>
-        <div className="-my-2"><Toggle checked={s.decorations} onChange={(decorations) => setSettings({ decorations })} label="Decorative details" description="Flowers, sparkles and little flourishes" /></div>
+        <div className="-my-2"><Toggle checked={s.decorations} onChange={(decorations) => setSettings({ decorations })} label="Decorative details" description="Flowers and little floral flourishes" /></div>
       </Card>
 
       <SectionTitle>Home screen</SectionTitle>

@@ -1,7 +1,7 @@
 import { celebrations, quiet, toast, toastError } from './bus';
 import { DEFAULT_PROFILE, db, uid } from './db';
 import { today } from './dates';
-import { MILESTONES, challengeProgress, dayResult, indexCheckins, streakFor } from './engine';
+import { MILESTONES, challengeProgress, challengesFedBy, dayResult, indexCheckins, streakFor } from './engine';
 import type { CheckInStatus, Profile, ProgressEntry, Reward, Task } from './types';
 
 async function guard<T>(fn: () => Promise<T>, msg?: string): Promise<T | undefined> {
@@ -35,6 +35,8 @@ export async function deleteTask(id: string) {
       await db.milestones.where('taskId').equals(id).delete();
       const linked = await db.rewards.filter((r) => r.linkedIds.includes(id)).toArray();
       for (const r of linked) await db.rewards.update(r.id, { linkedIds: r.linkedIds.filter((x) => x !== id) });
+      const feeding = await db.tasks.filter((t) => (t.linkedHabitIds ?? []).includes(id)).toArray();
+      for (const t of feeding) await db.tasks.update(t.id, { linkedHabitIds: (t.linkedHabitIds ?? []).filter((x) => x !== id) });
     });
     toast('Deleted');
   });
@@ -90,6 +92,13 @@ export async function setCheckin(taskId: string, date: string, status: CheckInSt
     if (!task) return;
     const before = task.trackStreak && task.type !== 'task' ? streakFor(task, indexCheckins(await db.checkins.where('taskId').equals(taskId).toArray()), todayD).current : 0;
     const prevAch = task.type === 'challenge' ? challengeProgress(task, indexCheckins(await db.checkins.where('taskId').equals(taskId).toArray()), [], todayD).state : undefined;
+    // challenges that count this habit's check-ins, and whether each was already achieved
+    const fed = task.type === 'habit' ? challengesFedBy(taskId, await db.tasks.toArray()) : [];
+    const fedBefore = new Map<string, string>();
+    if (fed.length) {
+      const all = indexCheckins(await db.checkins.toArray());
+      for (const c of fed) fedBefore.set(c.id, challengeProgress(c, all, [], todayD).state);
+    }
 
     if (status === null) await db.checkins.delete(id);
     else {
@@ -99,6 +108,14 @@ export async function setCheckin(taskId: string, date: string, status: CheckInSt
         completedAt: status === 'completed' ? Date.now() : undefined,
         notes: notes ?? prev?.notes,
       });
+    }
+    if (status === 'completed' && !quiet.on && fed.length) {
+      const all = indexCheckins(await db.checkins.toArray());
+      for (const c of fed) {
+        if (fedBefore.get(c.id) !== 'achieved' && challengeProgress(c, all, [], todayD).state === 'achieved') {
+          celebrations.emit({ kind: 'goal', title: 'Challenge complete', subtitle: `“${task.title}” just got you over the line: ${c.title}` });
+        }
+      }
     }
     if (status === 'completed') await afterCompletion(task, before, prevAch, date);
   });

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ChevronRight, Plus, Sparkles } from 'lucide-react';
+import { ChevronRight, ListChecks, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Flame } from '../components/decor';
 import { useSheets } from '../components/forms';
@@ -34,11 +34,11 @@ export function Habits() {
   return (
     <div>
       <PageHeader kicker={`${counts.habits} habits · ${counts.todos} to-dos`} title={<>My <span className="italic text-accentink">habits</span></>}
-        right={<IconButton label="New" className="bg-accent text-onaccent hover:bg-accent" onClick={() => open({ kind: 'task', type: tab === 'todos' ? 'task' : 'habit' })}><Plus size={20} /></IconButton>} />
+        right={<IconButton label="New" className="bg-accent text-onaccent hover:bg-accent btn-3d" onClick={() => open({ kind: 'task', type: tab === 'todos' ? 'task' : 'habit' })}><Plus size={20} /></IconButton>} />
       <Segmented className="mt-4 mb-5" value={tab} onChange={setTab} options={[{ value: 'habits', label: 'Habits' }, { value: 'todos', label: 'To-dos' }, { value: 'paused', label: 'Paused' }, { value: 'archived', label: 'Archived' }]} />
 
       {list.length === 0 ? (
-        <Empty icon={<Sparkles size={22} />}
+        <Empty icon={<ListChecks size={22} />}
           title={tab === 'habits' ? 'No habits yet' : tab === 'todos' ? 'No to-dos' : tab === 'paused' ? 'Nothing paused' : 'Nothing archived'}
           text={tab === 'habits' ? 'Small, repeatable promises to yourself live here.' : tab === 'todos' ? 'One-time things like “organise my wardrobe”.' : tab === 'paused' ? 'Pause a habit when life gets busy — streaks are protected while paused.' : 'Archived items keep their history for your progress page.'}
           action={tab === 'habits' || tab === 'todos' ? <Button onClick={() => open({ kind: 'task', type: tab === 'todos' ? 'task' : 'habit' })}><Plus size={17} /> {tab === 'todos' ? 'Add a to-do' : 'Add a habit'}</Button> : undefined} />

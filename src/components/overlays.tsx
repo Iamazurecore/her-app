@@ -3,7 +3,7 @@ import { Gift, Trophy, Heart } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { celebrations, toasts, type Celebration, type Toast } from '../lib/bus';
 import { go } from '../lib/router';
-import { Flame, Sparkle } from './decor';
+import { Flame } from './decor';
 import { Button, cx } from './ui';
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -65,8 +65,6 @@ export function Celebrations() {
               className="relative w-full max-w-sm rounded-[32px] bg-surface p-7 text-center shadow-2xl overflow-hidden"
             >
               <div className="absolute inset-x-0 top-0 h-32 bg-blush" style={{ maskImage: 'linear-gradient(black, transparent)', WebkitMaskImage: 'linear-gradient(black, transparent)' }} />
-              <Sparkle className="absolute top-6 left-8 text-accent/60 floaty" size={16} />
-              <Sparkle className="absolute top-12 right-9 text-accent/40 floaty" size={11} />
               <div className="relative mx-auto mb-4 grid place-items-center">
                 {cur.kind === 'milestone' && <Flame size={92} state="milestone" />}
                 {cur.kind === 'reward' && <span className="grid place-items-center h-20 w-20 rounded-full bg-accent text-onaccent glow"><Gift size={36} /></span>}
@@ -98,11 +96,11 @@ export function Toaster() {
     setTimeout(() => setItems((x) => x.filter((i) => i.id !== t.id)), t.action ? 5000 : 2600);
   }), []);
   return (
-    <div className="fixed inset-x-0 z-[65] flex flex-col items-center gap-2 px-4 pointer-events-none lg:bottom-6" style={{ bottom: 'calc(var(--nav-h) + var(--safe-bottom) + 14px)' }} aria-live="polite">
+    <div className="fixed inset-x-0 z-[95] flex flex-col items-center gap-2 px-4 pointer-events-none" style={{ top: 'calc(var(--safe-top) + 10px)' }} aria-live="polite">
       <AnimatePresence>
         {items.map((t) => (
           <motion.div
-            key={t.id} layout initial={{ opacity: 0, y: 16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8 }}
+            key={t.id} layout initial={{ opacity: 0, y: -16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }}
             className={cx('pointer-events-auto flex items-center gap-3 rounded-full pl-4 pr-2 py-2 text-[14px] font-medium shadow-lg max-w-[92vw]',
               t.tone === 'error' ? 'bg-red-500 text-white' : 'bg-ink text-bg')}
           >

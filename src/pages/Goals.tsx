@@ -1,11 +1,11 @@
-import { Check, Gift, Plus, Target } from 'lucide-react';
+import { Check, Gift, Link2, Plus, Target } from 'lucide-react';
 import { useMemo } from 'react';
 import { useSheets } from '../components/forms';
 import { Bar, Button, Card, IconButton, PageHeader, Pill, ProgressRing, SectionTitle } from '../components/ui';
 import { setCheckin } from '../lib/actions';
 import { useData } from '../lib/data';
 import { addDays, fmtShort, monthEnd, monthOf } from '../lib/dates';
-import { challengeProgress, fmtNum, type ChallengeProgress } from '../lib/engine';
+import { challengeProgress, challengeUnit, fmtNum, type ChallengeProgress } from '../lib/engine';
 import { go } from '../lib/router';
 import type { Task } from '../lib/types';
 
@@ -13,7 +13,7 @@ const EXAMPLES: Partial<Task>[] = [
   { title: 'No takeaway for 30 days', icon: 'utensils', category: 'Food', tracking: 'daily' },
   { title: 'Save £200 this month', icon: 'piggy', category: 'Money', tracking: 'amount', target: 200, unit: '£' },
   { title: 'Read 4 books this month', icon: 'book', category: 'Growth', tracking: 'amount', target: 4, unit: 'books' },
-  { title: 'Exercise 15 times this month', icon: 'dumbbell', category: 'Fitness', tracking: 'amount', target: 15, unit: 'workouts' },
+  { title: 'Exercise 15 times this month', icon: 'dumbbell', category: 'Fitness', tracking: 'habits', target: 15 },
   { title: 'Cook at home for 30 days', icon: 'salad', category: 'Food', tracking: 'daily' },
 ];
 
@@ -35,7 +35,7 @@ export function Goals() {
   return (
     <div>
       <PageHeader kicker={`${active.length} active · ${achieved.length} achieved`} title={<>Goals & <span className="italic text-accentink">challenges</span></>}
-        right={<IconButton label="New challenge" className="bg-accent text-onaccent hover:bg-accent" onClick={() => open({ kind: 'task', type: 'challenge' })}><Plus size={20} /></IconButton>} />
+        right={<IconButton label="New challenge" className="bg-accent text-onaccent hover:bg-accent btn-3d" onClick={() => open({ kind: 'task', type: 'challenge' })}><Plus size={20} /></IconButton>} />
 
       {active.length === 0 && (
         <Card className="mt-5 p-5">
@@ -79,7 +79,9 @@ export function Goals() {
 
 function GoalCard({ t, p, today, reward, doneToday, live }: { t: Task; p: ChallengeProgress; today: string; reward?: string; doneToday?: boolean; live?: boolean }) {
   const open = useSheets();
-  const unit = t.tracking === 'daily' ? 'days' : t.unit ?? '';
+  const unit = challengeUnit(t);
+  const { tasks } = useData();
+  const feeders = (t.linkedHabitIds ?? []).map((id) => tasks.find((x) => x.id === id)?.title).filter(Boolean);
   const canCheck = live && t.tracking === 'daily' && p.state === 'active' && t.status === 'active';
   return (
     <Card className="p-4 hover-lift">
@@ -88,6 +90,7 @@ function GoalCard({ t, p, today, reward, doneToday, live }: { t: Task; p: Challe
         <span className="flex-1 min-w-0">
           <span className="block font-medium text-[16px] leading-snug">{t.title}</span>
           <span className="block text-[12.5px] text-mute mt-0.5">{fmtNum(p.value)} / {fmtNum(p.target)} {unit} · {p.state === 'upcoming' ? `starts ${fmtShort(t.startDate)}` : p.state === 'active' ? `${p.daysLeft} days left` : p.state === 'achieved' ? `done ${p.achievedOn ? fmtShort(p.achievedOn) : ''}` : `ended ${t.endDate ? fmtShort(t.endDate) : ''}`}</span>
+          {t.tracking === 'habits' && <span className="flex items-center gap-1 text-[12px] text-accentink mt-1"><Link2 size={12} /> Counts: {feeders.join(', ') || 'no habits linked'}</span>}
           {reward && <span className="mt-1.5 inline-flex"><Pill><Gift size={12} /> {reward}</Pill></span>}
         </span>
       </button>

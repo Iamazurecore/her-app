@@ -22,11 +22,11 @@ export function Button({
         size === 'sm' && 'h-9 px-3.5 text-[13px]',
         size === 'md' && 'h-11 px-5 text-[14.5px]',
         size === 'lg' && 'h-[52px] px-6 text-[15.5px]',
-        variant === 'primary' && 'bg-accent text-onaccent shadow-[0_8px_22px_-10px_rgb(var(--accent)/0.9)]',
-        variant === 'soft' && 'bg-blush text-accentink',
+        variant === 'primary' && 'bg-accent text-onaccent btn-3d',
+        variant === 'soft' && 'bg-blush text-accentink btn-3d-soft',
         variant === 'ghost' && 'text-ink/80 hover:bg-bg2',
-        variant === 'outline' && 'border border-line text-ink bg-surface',
-        variant === 'danger' && 'bg-red-500/10 text-red-600 dark:text-red-400',
+        variant === 'outline' && 'border border-line text-ink bg-surface btn-3d-line',
+        variant === 'danger' && 'bg-red-500/10 text-red-600 dark:text-red-400 shadow-[0_3px_0_rgb(239_68_68/0.22)] active:translate-y-0.5',
         className,
       )}
     >
@@ -254,7 +254,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               )}
               <div className="flex gap-2 mt-5">
                 <Button variant="outline" className="flex-1" onClick={() => close(false)}>Cancel</Button>
-                <Button variant={state.danger ? 'danger' : 'primary'} className={cx('flex-1', state.danger && '!bg-red-500 !text-white')} disabled={blocked} onClick={() => close(true)}>
+                <Button variant={state.danger ? 'danger' : 'primary'} className={cx('flex-1', state.danger && '!bg-red-500 !text-white btn-3d-red')} disabled={blocked} onClick={() => close(true)}>
                   {state.confirm ?? 'Confirm'}
                 </Button>
               </div>

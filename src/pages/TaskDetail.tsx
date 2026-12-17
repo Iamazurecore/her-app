@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, ArrowLeft, Check, Gift, Minus, Pause, Pencil, Play, Plus, Trash2, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, Check, Gift, Minus, Pause, Pencil, Play, Plus, Target, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Calendar, Legend, MonthNav, type CalTone } from '../components/Calendar';
 import { Flame } from '../components/decor';
@@ -9,7 +9,7 @@ import { archiveTask, deleteTask, pauseTask, resumeTask, saveNote, setCheckin } 
 import { useData } from '../lib/data';
 import { fmtLong, fmtShort, fmtShortYear, monthOf, toISO } from '../lib/dates';
 import { describeSchedule } from '../lib/describe';
-import { MILESTONES, challengeProgress, evaluateReward, fmtNum, isScheduled, rewardStatus, streakFor, taskCompletion } from '../lib/engine';
+import { MILESTONES, challengeProgress, challengeUnit, challengesFedBy, evaluateReward, fmtNum, isScheduled, rewardStatus, streakFor, taskCompletion } from '../lib/engine';
 import { iconFor } from '../lib/icons';
 import { back, go } from '../lib/router';
 import type { CheckInStatus } from '../lib/types';
@@ -89,6 +89,12 @@ export function TaskDetail({ id }: { id: string }) {
         </div>
       </div>
       {t.description && <p className="mt-4 text-[14.5px] text-ink/80">{t.description}</p>}
+      {t.type === 'habit' && challengesFedBy(t.id, tasks).length > 0 && (
+        <button onClick={() => go('/goals')} className="tap mt-4 w-full card px-4 py-3 flex items-center gap-2 text-left text-[13.5px]">
+          <Target size={16} className="text-accent shrink-0" />
+          <span>Each check-in also counts toward <b className="font-semibold">{challengesFedBy(t.id, tasks).map((c) => c.title).join(', ')}</b></span>
+        </button>
+      )}
 
       {/* Today */}
       {t.status === 'active' && (scheduledToday || (t.type === 'task' && (!done || done.date === today)) ) && (
@@ -110,8 +116,11 @@ export function TaskDetail({ id }: { id: string }) {
           <div className="flex items-center gap-5">
             <ProgressRing value={challenge.pct} size={104}><span className="font-display text-[24px]">{Math.round(challenge.pct * 100)}%</span></ProgressRing>
             <div className="flex-1">
-              <p className="font-display text-[22px] leading-tight">{fmtNum(challenge.value)} <span className="text-mute text-[16px]">/ {fmtNum(challenge.target)} {t.tracking === 'daily' ? 'days' : t.unit}</span></p>
+              <p className="font-display text-[22px] leading-tight">{fmtNum(challenge.value)} <span className="text-mute text-[16px]">/ {fmtNum(challenge.target)} {challengeUnit(t)}</span></p>
               <p className="text-[13px] text-mute mt-1">{t.successCriteria}</p>
+              {t.tracking === 'habits' && (
+                <p className="text-[12.5px] mt-1.5 text-ink/80">Counts check-ins from: {(t.linkedHabitIds ?? []).map((id) => tasks.find((x) => x.id === id)?.title).filter(Boolean).join(', ') || '—'}</p>
+              )}
               <p className="text-[12.5px] mt-2 font-medium text-accentink">
                 {challenge.state === 'achieved' ? `Achieved ${challenge.achievedOn ? fmtShort(challenge.achievedOn) : ''} ♡` : challenge.state === 'failed' ? 'This round has ended — every attempt counts.' : challenge.state === 'upcoming' ? `Starts ${fmtShort(t.startDate)}` : `${challenge.daysLeft} days left`}
               </p>

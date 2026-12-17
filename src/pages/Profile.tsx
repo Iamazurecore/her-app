@@ -1,6 +1,7 @@
 import { Camera, ChevronRight, Download, ImagePlus, Pencil, Settings as Cog, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Avatar, FRAMES, useImageUrl } from '../components/decor';
+import { Cropper, type CropRequest } from '../components/Cropper';
 import { Button, Card, Field, SectionTitle, Sheet, Toggle, cx } from '../components/ui';
 import { deleteImage, storeImage, updateProfile } from '../lib/actions';
 import { useData } from '../lib/data';
@@ -19,6 +20,9 @@ export const BACKGROUNDS: { id: Exclude<BackgroundPreset, 'custom'>; name: strin
   { id: 'black', name: 'Black', style: { background: 'radial-gradient(80% 120% at 80% 0%, #3a1426 0%, #0A0A0A 60%)' } },
 ];
 
+/** Width / height of the profile banner (used when positioning a background photo). */
+export const BANNER_ASPECT = 2;
+
 /** Dark, high-contrast buttons that stay visible on any banner (light presets or a bright photo). */
 const bannerBtn = 'tap grid place-items-center h-10 w-10 rounded-full bg-black/75 text-white backdrop-blur shadow-md ring-1 ring-white/20';
 
@@ -36,7 +40,8 @@ export function Profile() {
   const bgStyle = useBannerStyle(profile.backgroundPreset, profile.backgroundId);
   const streak = useMemo(() => overallStreak(tasks, idx, today), [tasks, idx, today]);
 
-  const onBg = async (f?: File) => {
+  const [crop, setCrop] = useState<CropRequest | null>(null);
+  const onBg = async (f?: Blob) => {
     if (!f) return;
     const id = await storeImage(f, 1600);
     if (id) { const old = profile.backgroundId; await updateProfile({ backgroundId: id, backgroundPreset: 'custom' }); if (old !== id) await deleteImage(old); }
@@ -51,7 +56,8 @@ export function Profile() {
           <button aria-label="Settings" title="Settings" className={bannerBtn} onClick={() => go('/settings')}><Cog size={18} /></button>
         </div>
       </div>
-      <input ref={bgInput} type="file" accept="image/*" className="sr-only" onChange={(e) => { onBg(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={bgInput} type="file" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setCrop({ file: f, aspect: BANNER_ASPECT, outWidth: 1600, title: 'Position background' }); e.target.value = ''; }} />
+      <Cropper req={crop} onCancel={() => setCrop(null)} onDone={(b) => { setCrop(null); onBg(b); }} />
 
       <div className="relative -mt-20 flex flex-col items-center text-center">
         <button className="tap" onClick={() => setEdit(true)} aria-label="Edit profile">
@@ -102,7 +108,14 @@ function EditProfileSheet({ open, onClose, profile }: { open: boolean; onClose: 
   const bgStyle = useBannerStyle(draft.backgroundPreset, draft.backgroundId);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...(x ?? draft), ...p }));
 
-  const upload = async (f: File | undefined, kind: 'avatar' | 'bg') => {
+  const [crop, setCrop] = useState<(CropRequest & { kind: 'avatar' | 'bg' }) | null>(null);
+  const pick = (f: File | undefined, kind: 'avatar' | 'bg') => {
+    if (!f) return;
+    setCrop(kind === 'avatar'
+      ? { file: f, kind, aspect: 1, round: true, outWidth: 800, title: 'Move and scale' }
+      : { file: f, kind, aspect: BANNER_ASPECT, outWidth: 1600, title: 'Position background' });
+  };
+  const upload = async (f: Blob | undefined, kind: 'avatar' | 'bg') => {
     if (!f) return;
     const id = await storeImage(f, kind === 'avatar' ? 800 : 1600);
     if (!id) return;
@@ -145,7 +158,8 @@ function EditProfileSheet({ open, onClose, profile }: { open: boolean; onClose: 
         <Button size="sm" variant="soft" onClick={() => avatarInput.current?.click()}><Camera size={15} /> {draft.avatarId ? 'Change photo' : 'Upload photo'}</Button>
         {draft.avatarId && <Button size="sm" variant="ghost" onClick={() => set({ avatarId: undefined })}><Trash2 size={15} /> Remove</Button>}
       </div>
-      <input ref={avatarInput} type="file" accept="image/*" className="sr-only" onChange={(e) => { upload(e.target.files?.[0], 'avatar'); e.target.value = ''; }} />
+      <input ref={avatarInput} type="file" accept="image/*" className="sr-only" onChange={(e) => { pick(e.target.files?.[0], 'avatar'); e.target.value = ''; }} />
+      <Cropper req={crop} onCancel={() => setCrop(null)} onDone={(b) => { const k = crop!.kind; setCrop(null); upload(b, k); }} />
 
       <Field label="Display name" hint="Used in your greetings">{(id) => <input id={id} className="field" maxLength={30} value={draft.displayName} onChange={(e) => set({ displayName: e.target.value })} />}</Field>
       <Field label="Bio" hint={`${draft.bio.length}/160`}>{(id) => <textarea id={id} className="field min-h-[80px]" maxLength={160} value={draft.bio} onChange={(e) => set({ bio: e.target.value })} />}</Field>
@@ -179,7 +193,7 @@ function EditProfileSheet({ open, onClose, profile }: { open: boolean; onClose: 
         </button>
       </div>
       {draft.backgroundId && <button type="button" className="tap text-[13px] text-accentink font-medium mb-2" onClick={() => bgInput.current?.click()}>Upload a different background photo</button>}
-      <input ref={bgInput} type="file" accept="image/*" className="sr-only" onChange={(e) => { upload(e.target.files?.[0], 'bg'); e.target.value = ''; }} />
+      <input ref={bgInput} type="file" accept="image/*" className="sr-only" onChange={(e) => { pick(e.target.files?.[0], 'bg'); e.target.value = ''; }} />
     </Sheet>
   );
 }

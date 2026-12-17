@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Gift, Lock, MoreHorizontal, PartyPopper, Pencil, Plus, Trash2, Undo2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { BowIcon, Sparkle, useImageUrl } from '../components/decor';
+import { BowIcon, useImageUrl } from '../components/decor';
 import { useSheets } from '../components/forms';
 import { Bar, Button, Card, Empty, IconButton, PageHeader, Pill, Segmented, cx, useConfirm } from '../components/ui';
 import { claimReward, deleteReward } from '../lib/actions';
@@ -27,7 +27,7 @@ export function Rewards() {
   return (
     <div>
       <PageHeader kicker={`${counts.unlocked} ready · ${counts.claimed} enjoyed`} title={<>My <span className="italic text-accentink">rewards</span></>}
-        right={<IconButton label="New reward" className="bg-accent text-onaccent hover:bg-accent" onClick={() => open({ kind: 'reward' })}><Plus size={20} /></IconButton>} />
+        right={<IconButton label="New reward" className="bg-accent text-onaccent hover:bg-accent btn-3d" onClick={() => open({ kind: 'reward' })}><Plus size={20} /></IconButton>} />
       <p className="text-[14px] text-mute mt-1">Little luxuries you earn by keeping your promises to yourself.</p>
       {rows.length > 0 && <Segmented className="mt-4 mb-5" value={f} onChange={setF} options={[{ value: 'all', label: 'All' }, { value: 'progress', label: 'Working on' }, { value: 'unlocked', label: 'Unlocked' }, { value: 'claimed', label: 'Claimed' }]} />}
 
@@ -62,8 +62,6 @@ function RewardCard({ r, ev, st, i }: { r: Reward; ev: RewardEval; st: RewardSta
         {img ? <img src={img} alt="" className={cx('h-full w-full object-cover', st === 'locked' && 'grayscale-[40%]')} /> : (
           <div className="absolute inset-0 grid place-items-center">
             <BowIcon size={64} className="text-accent/80" />
-            <Sparkle className="decor absolute left-6 top-5 text-accent/50 floaty" size={14} />
-            <Sparkle className="decor absolute right-8 bottom-6 text-accent/40 floaty" size={10} />
           </div>
         )}
         {st === 'unlocked' && <div className="absolute inset-0 shimmer" />}

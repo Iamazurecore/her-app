@@ -1,4 +1,4 @@
-import { BarChart3, Sparkles } from 'lucide-react';
+import { BarChart3, CalendarHeart } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Area, AreaChart, Bar as RBar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Calendar, Legend, MonthNav, type CalTone } from '../components/Calendar';
@@ -185,7 +185,7 @@ function Report({ s, isCurrent }: { s: MonthStats; isCurrent: boolean }) {
   return (
     <Card className="relative overflow-hidden mt-4 p-5">
       <FlowerSprig className="absolute -right-4 -bottom-6 w-36 text-accent/50" />
-      <p className="text-[11.5px] uppercase tracking-[0.18em] text-accentink flex items-center gap-1.5"><Sparkles size={13} /> {isCurrent ? 'This month so far' : 'Monthly report'}</p>
+      <p className="text-[11.5px] uppercase tracking-[0.18em] text-accentink flex items-center gap-1.5"><CalendarHeart size={13} /> {isCurrent ? 'This month so far' : 'Monthly report'}</p>
       <h2 className="text-[26px] font-medium mt-1">My <span className="italic">{name}</span> progress</h2>
       <ul className="mt-3 space-y-1.5 relative">
         {lines.map((l) => <li key={l} className="text-[14.5px] flex gap-2"><span className="text-accent">♡</span><span>{l}</span></li>)}

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChartColumn, Gift, House, Sparkles, Target, UserRound } from 'lucide-react';
+import { ChartColumn, Gift, House, ListChecks, Target, UserRound } from 'lucide-react';
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { Toaster, Celebrations } from './components/overlays';
 import { SheetsProvider } from './components/forms';
@@ -26,7 +26,7 @@ const Progress = lazy(() => import('./pages/Progress').then((m) => ({ default: m
 
 const NAV = [
   { to: '/', name: 'home', label: 'Home', Icon: House },
-  { to: '/habits', name: 'habits', label: 'Habits', Icon: Sparkles },
+  { to: '/habits', name: 'habits', label: 'Habits', Icon: ListChecks },
   { to: '/goals', name: 'goals', label: 'Goals', Icon: Target },
   { to: '/rewards', name: 'rewards', label: 'Rewards', Icon: Gift },
   { to: '/progress', name: 'progress', label: 'Progress', Icon: ChartColumn },

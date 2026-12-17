@@ -108,4 +108,13 @@ describe('challenges & rewards', () => {
     expect(evaluateReward(r, [a], idx, [], [], '2026-12-31').met).toBe(false);
     expect(evaluateReward(r, [a], idx, [], [], '2027-01-01').met).toBe(true);
   });
+  it('habit-linked challenge counts habit check-ins in its window', () => {
+    const gym = T({ id: 'g' });
+    const ch = T({ id: 'x', type: 'challenge', tracking: 'habits', linkedHabitIds: ['g'], startDate: '2026-12-01', endDate: '2026-12-31', target: 3 });
+    const idx = indexCheckins([C('g', '2026-11-30'), C('g', '2026-12-02'), C('g', '2026-12-05', 'skipped'), C('g', '2026-12-06'), C('g', '2026-12-09')]);
+    const p = challengeProgress(ch, idx, [], '2026-12-10');
+    expect(p.value).toBe(3); expect(p.state).toBe('achieved'); expect(p.achievedOn).toBe('2026-12-09');
+    expect(challengeProgress(ch, indexCheckins([C('g', '2026-12-02')]), [], '2027-01-01').state).toBe('failed');
+    expect(isScheduled(ch, '2026-12-03')).toBe(false); // no daily check-in of its own
+  });
 });

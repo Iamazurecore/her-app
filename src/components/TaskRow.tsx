@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, Check, Gift, Minus, X } from 'lucide-react';
+import { Bell, Check, Gift, Minus, Target, X } from 'lucide-react';
 import { setCheckin } from '../lib/actions';
 import { fmtTime } from '../lib/dates';
 import type { ItemState } from '../lib/engine';
@@ -33,8 +33,8 @@ export function CheckButton({ state, onClick, label }: { state: ItemState; onCli
 
 const TYPE_LABEL = { task: 'Task', habit: 'Habit', challenge: 'Challenge' } as const;
 
-export function TaskRow({ task, date, state, streak, hasReward, compact }: {
-  task: Task; date: string; state: ItemState; streak?: number; hasReward?: boolean; compact?: boolean;
+export function TaskRow({ task, date, state, streak, hasReward, compact, feedsGoal }: {
+  task: Task; date: string; state: ItemState; streak?: number; hasReward?: boolean; compact?: boolean; feedsGoal?: string;
 }) {
   const Icon = iconFor(task.icon);
   const toggle = () => setCheckin(task.id, date, state === 'completed' ? null : 'completed');
@@ -60,6 +60,7 @@ export function TaskRow({ task, date, state, streak, hasReward, compact }: {
           <Flame size={20} /> {streak}
         </span>
       )}
+      {feedsGoal && <Target size={15} className="text-accent shrink-0" aria-label={`Counts toward ${feedsGoal}`}><title>{`Counts toward ${feedsGoal}`}</title></Target>}
       {hasReward && <Gift size={15} className="text-accent shrink-0" aria-label="Has a reward" />}
       <CheckButton state={state} onClick={toggle} label={state === 'completed' ? `Undo ${task.title}` : `Complete ${task.title}`} />
     </motion.div>

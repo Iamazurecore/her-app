@@ -226,6 +226,25 @@ export function challengeProgress(
     return { value, target, pct: Math.min(1, value / target), state, achievedOn, daysLeft };
   }
 
+  if (task.tracking === 'habits') {
+    // Every completed check-in of a linked habit inside the challenge window counts.
+    const end = minDate(task.endDate ?? todayD, todayD);
+    const dates: ISODate[] = [];
+    for (const hid of task.linkedHabitIds ?? []) {
+      const m = idx.get(hid);
+      if (!m) continue;
+      for (const c of m.values()) if (c.status === 'completed' && c.date >= task.startDate && c.date <= end) dates.push(c.date);
+    }
+    dates.sort();
+    value = dates.length;
+    if (value >= target) achievedOn = dates[target - 1];
+    const state: ChallengeState = todayD < task.startDate ? 'upcoming'
+      : value >= target ? 'achieved'
+      : task.endDate && todayD > task.endDate ? 'failed'
+      : 'active';
+    return { value, target, pct: Math.min(1, value / target), state, achievedOn, daysLeft };
+  }
+
   const mine = entries.filter((e) => e.taskId === task.id).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt));
   for (const e of mine) {
     value += e.amount;
@@ -360,7 +379,7 @@ export function evaluateReward(
       const t = linked[0];
       if (!t) return { met: false, progress: 0, label: 'Linked challenge was deleted', linkedNames };
       const p = challengeProgress(t, idx, entries, todayD);
-      const unit = t.tracking === 'daily' ? 'days' : t.unit || '';
+      const unit = challengeUnit(t);
       return {
         met: p.state === 'achieved',
         progress: p.pct,
@@ -411,3 +430,15 @@ export function rewardStatus(r: Reward, ev: RewardEval, todayD: ISODate): Reward
 
 export const fmtNum = (n: number) =>
   Number.isInteger(n) ? n.toLocaleString() : n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+/** Label for a challenge's progress number. */
+export function challengeUnit(t: Task): string {
+  if (t.tracking === 'daily') return 'days';
+  if (t.tracking === 'habits') return t.unit || 'check-ins';
+  return t.unit ?? '';
+}
+
+/** Active challenges that a habit's check-ins count toward. */
+export function challengesFedBy(habitId: string, tasks: Task[]): Task[] {
+  return tasks.filter((t) => t.type === 'challenge' && t.status !== 'archived' && t.tracking === 'habits' && (t.linkedHabitIds ?? []).includes(habitId));
+}

@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
-import { CalendarCheck, ChevronRight, Gift, Plus, Target } from 'lucide-react';
+import { CalendarCheck, ChevronRight, Gift, Plus, Sprout, Target } from 'lucide-react';
 import { useMemo } from 'react';
-import { Avatar, Flame, FlowerSprig, Sparkle } from '../components/decor';
+import { Avatar, Flame, FlowerSprig } from '../components/decor';
 import { useSheets } from '../components/forms';
 import { TaskRow } from '../components/TaskRow';
 import { Bar, Button, Card, Empty, ProgressRing, SectionTitle } from '../components/ui';
@@ -9,7 +9,7 @@ import { saveTask } from '../lib/actions';
 import { useData } from '../lib/data';
 import { fmtLong, fmtShort, partOfDay } from '../lib/dates';
 import {
-  MILESTONES, challengeProgress, dayResult, evaluateReward, overallStreak, rewardStatus, streakFor, taskCompletion, totalCompleted, type DayItem,
+  MILESTONES, challengeProgress, challengesFedBy, dayResult, evaluateReward, overallStreak, rewardStatus, streakFor, taskCompletion, totalCompleted, type DayItem,
 } from '../lib/engine';
 import { STARTERS } from '../lib/icons';
 import { greeting, messageFor } from '../lib/messages';
@@ -95,7 +95,6 @@ export function Home() {
       )}
 
       <Card className={`relative ${s.layout.showStreak ? 'mt-3' : 'mt-6'} p-5 flex items-center gap-5 overflow-hidden`}>
-        <Sparkle className="decor absolute right-5 top-4 text-accent/30" size={14} />
         <ProgressRing value={pct} size={108}>
           <div><div className="font-display text-[28px] leading-none">{Math.round(pct * 100)}<span className="text-[15px]">%</span></div><div className="text-[11px] text-mute mt-1">today</div></div>
         </ProgressRing>
@@ -113,7 +112,7 @@ export function Home() {
 
       <SectionTitle action={<button className="tap text-[13px] text-accentink font-medium" onClick={() => go('/habits')}>Manage</button>}>Today’s habits</SectionTitle>
       {recurring.length === 0 && todos.length === 0 && live.length === 0 ? (
-        <Empty icon={<Sparkle size={22} />} title="Let’s plant your first habit" text="Tap one to start, or create your own." action={
+        <Empty icon={<Sprout size={22} />} title="Let’s plant your first habit" text="Tap one to start, or create your own." action={
           <div className="flex flex-col gap-3 items-center">
             <div className="flex flex-wrap justify-center gap-2">
               {STARTERS.map((x) => <button key={x.title} onClick={() => addStarter(x)} className="tap rounded-full border border-line bg-surface px-3 py-2 text-[13px]">+ {x.title}</button>)}
@@ -125,7 +124,7 @@ export function Home() {
         <Card className="p-4 text-[14px] text-mute text-center">No habits scheduled today. Enjoy the breathing room.</Card>
       ) : (
         <div className="flex flex-col gap-2.5">
-          {recurring.map((i) => <TaskRow key={i.task.id} task={i.task} date={today} state={i.state} streak={streaks.get(i.task.id)?.current} hasReward={rewardLinked.has(i.task.id)} compact={s.layout.compact} />)}
+          {recurring.map((i) => <TaskRow key={i.task.id} task={i.task} date={today} state={i.state} streak={streaks.get(i.task.id)?.current} hasReward={rewardLinked.has(i.task.id)} compact={s.layout.compact} feedsGoal={challengesFedBy(i.task.id, live).map((c) => c.title).join(', ') || undefined} />)}
         </div>
       )}
 
@@ -174,8 +173,8 @@ export function Home() {
       )}
 
       <motion.button
-        whileTap={{ scale: 0.92 }} onClick={() => open({ kind: 'task', type: 'habit' })} aria-label="Add habit or task"
-        className="fixed right-5 lg:right-10 z-30 h-14 w-14 rounded-full bg-accent text-onaccent grid place-items-center glow"
+        onClick={() => open({ kind: 'task', type: 'habit' })} aria-label="Add habit or task"
+        className="fixed right-5 lg:right-10 z-30 h-14 w-14 rounded-full bg-accent text-onaccent grid place-items-center btn-3d"
         style={{ bottom: 'calc(var(--nav-h) + var(--safe-bottom) + 16px)' }}
       ><Plus size={26} /></motion.button>
     </div>

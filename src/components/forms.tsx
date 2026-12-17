@@ -7,6 +7,7 @@ import { CATEGORIES, ICONS, REWARD_KINDS, TASK_COLORS } from '../lib/icons';
 import { useData } from '../lib/data';
 import type { ChallengeTracking, HabitRewardMode, Recurrence, RecurrenceKind, Reward, RewardLink, Task, TaskType } from '../lib/types';
 import { useImageUrl } from './decor';
+import { Cropper, type CropRequest } from './Cropper';
 import { Button, Chips, Field, Segmented, Sheet, Toggle, cx } from './ui';
 
 // ───────────────────────── Sheet registry ─────────────────────────
@@ -44,6 +45,7 @@ interface Draft {
   startDate: string; endDate: string; time: string; reminder: boolean; trackStreak: boolean;
   rec: RecurrenceKind; weekdays: number[]; weekday: number; monthDay: number; interval: number;
   tracking: ChallengeTracking; target: string; unit: string; successCriteria: string;
+  linkedHabitIds: string[];
   rewardTitle: string; rewardCount: string;
 }
 
@@ -53,18 +55,21 @@ function draftFrom(type: TaskType, t?: Task, preset?: Partial<Task>): Draft {
   return {
     type: t?.type ?? type,
     title: s.title ?? '', description: s.description ?? '', category: s.category ?? (type === 'habit' ? 'Self-care' : 'Growth'),
-    icon: s.icon ?? 'sparkles', color: s.color ?? TASK_COLORS[0],
+    icon: s.icon ?? (type === 'challenge' ? 'target' : type === 'task' ? 'check' : 'heart'), color: s.color ?? TASK_COLORS[0],
     startDate: s.startDate ?? td, endDate: s.endDate ?? (type === 'challenge' ? addDays(td, 29) : ''),
     time: s.time ?? '', reminder: s.reminder ?? false, trackStreak: s.trackStreak ?? true,
     rec: s.recurrence?.kind ?? 'daily', weekdays: s.recurrence?.weekdays ?? [1, 3, 5],
     weekday: s.recurrence?.weekday ?? weekday(s.startDate ?? td), monthDay: s.recurrence?.monthDay ?? Number((s.startDate ?? td).slice(8)),
     interval: s.recurrence?.interval ?? 2,
     tracking: s.tracking ?? 'daily', target: s.target != null ? String(s.target) : '', unit: s.unit ?? '', successCriteria: s.successCriteria ?? '',
+    linkedHabitIds: s.linkedHabitIds ?? [],
     rewardTitle: '', rewardCount: '30',
   };
 }
 
 function TaskSheet({ open, onClose, initialType, task, preset }: { open: boolean; onClose: () => void; initialType?: TaskType; task?: Task; preset?: Partial<Task> }) {
+  const { live } = useData();
+  const habits = live.filter((t) => t.type === 'habit');
   const [d, setD] = useState<Draft>(() => draftFrom(initialType ?? 'habit'));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -79,7 +84,9 @@ function TaskSheet({ open, onClose, initialType, task, preset }: { open: boolean
   const autoCriteria = d.type === 'challenge'
     ? d.tracking === 'daily'
       ? `Check in on ${d.target || challengeDays} of ${challengeDays} days`
-      : `Reach ${d.target || '…'} ${d.unit} by ${d.endDate ? fmtShort(d.endDate) : 'the end date'}`
+      : d.tracking === 'habits'
+        ? `${d.target || '…'} habit check-ins by ${d.endDate ? fmtShort(d.endDate) : 'the end date'}`
+        : `Reach ${d.target || '…'} ${d.unit} by ${d.endDate ? fmtShort(d.endDate) : 'the end date'}`
     : '';
 
   const validate = () => {
@@ -94,6 +101,8 @@ function TaskSheet({ open, onClose, initialType, task, preset }: { open: boolean
       if (!d.endDate) e.endDate = 'Challenges need an end date';
       const n = Number(d.target);
       if (d.tracking === 'amount' && !(n > 0)) e.target = 'Enter a target above 0';
+      if (d.tracking === 'habits' && !(Number.isInteger(n) && n >= 1)) e.target = 'Enter how many check-ins';
+      if (d.tracking === 'habits' && !d.linkedHabitIds.length) e.linked = 'Choose at least one habit';
       if (d.tracking === 'daily' && d.target && !(Number.isInteger(n) && n >= 1 && n <= challengeDays)) e.target = `Between 1 and ${challengeDays} days`;
     }
     if (d.rewardTitle && d.type === 'habit' && !(Number(d.rewardCount) >= 1)) e.rewardCount = 'At least 1';
@@ -111,7 +120,8 @@ function TaskSheet({ open, onClose, initialType, task, preset }: { open: boolean
       ...(task ? { id: task.id } : {}),
       type: d.type, title: d.title.trim(), description: d.description.trim() || undefined, category: d.category, icon: d.icon, color: d.color,
       startDate: d.startDate, endDate: d.endDate || undefined, recurrence, time: d.time || undefined, reminder: d.time ? d.reminder : false,
-      trackStreak: d.type === 'task' ? false : d.trackStreak,
+      trackStreak: d.type === 'task' || (d.type === 'challenge' && d.tracking !== 'daily') ? false : d.trackStreak,
+      linkedHabitIds: d.type === 'challenge' && d.tracking === 'habits' ? d.linkedHabitIds : undefined,
       tracking: d.type === 'challenge' ? d.tracking : undefined,
       target: d.type === 'challenge' ? (d.target ? Number(d.target) : d.tracking === 'daily' ? challengeDays : undefined) : undefined,
       unit: d.type === 'challenge' && d.tracking === 'amount' ? d.unit.trim() : undefined,
@@ -134,8 +144,15 @@ function TaskSheet({ open, onClose, initialType, task, preset }: { open: boolean
     <Sheet open={open} onClose={onClose} title={isEdit ? 'Edit' : d.type === 'habit' ? 'New habit' : d.type === 'challenge' ? 'New challenge' : 'New task'}
       footer={<Button size="lg" className="w-full" onClick={submit} disabled={busy}>{isEdit ? 'Save changes' : 'Create'}</Button>}>
       {!isEdit && (
-        <Segmented className="mb-5" value={d.type} onChange={(v) => setD((x) => ({ ...draftFrom(v), title: x.title, description: x.description, icon: x.icon, color: x.color }))}
+        <Segmented className="mb-2" value={d.type} onChange={(v) => setD((x) => ({ ...draftFrom(v), title: x.title, description: x.description, icon: x.icon, color: x.color }))}
           options={[{ value: 'habit', label: 'Habit' }, { value: 'task', label: 'One-time task' }, { value: 'challenge', label: 'Challenge' }]} />
+      )}
+      {!isEdit && (
+        <p className="text-[12.5px] text-mute mb-5">
+          {d.type === 'habit' ? 'Something you repeat on a schedule — it builds a streak.'
+            : d.type === 'task' ? 'A one-off to-do. Tick it once and it’s done.'
+            : 'A target with an end date. It can count your habit check-ins automatically.'}
+        </p>
       )}
       <Field label="Name" error={errors.title}>{(id) => (
         <input id={id} className="field" maxLength={90} placeholder={d.type === 'habit' ? 'e.g. Drink water before bed' : d.type === 'challenge' ? 'e.g. No takeaway for 30 days' : 'e.g. Organise my wardrobe'} value={d.title} onChange={(e) => set('title', e.target.value)} autoFocus={!isEdit} />
@@ -201,7 +218,21 @@ function TaskSheet({ open, onClose, initialType, task, preset }: { open: boolean
       {d.type === 'challenge' && (
         <>
           <p className="text-[13px] font-medium text-ink/80 mb-2">How will you track it?</p>
-          <Segmented className="mb-4" value={d.tracking} onChange={(v) => set('tracking', v)} options={[{ value: 'daily', label: 'Check in daily' }, { value: 'amount', label: 'Log amounts' }]} />
+          <Segmented className="mb-2" value={d.tracking} onChange={(v) => set('tracking', v)} options={[{ value: 'daily', label: 'Daily yes/no' }, { value: 'habits', label: 'From habits' }, { value: 'amount', label: 'Log amounts' }]} />
+          <p className="text-[12.5px] text-mute mb-4">
+            {d.tracking === 'daily' ? 'Tick it off each day it went well — e.g. “no takeaway today”.'
+              : d.tracking === 'habits' ? 'Every time you complete one of the habits below, it counts here automatically.'
+              : 'Add amounts as you go — e.g. £25 saved, 1 book finished.'}
+          </p>
+          {d.tracking === 'habits' && (
+            <div className="mb-4">
+              {habits.length ? (
+                <Chips multi value={d.linkedHabitIds} onChange={(id) => set('linkedHabitIds', d.linkedHabitIds.includes(id) ? d.linkedHabitIds.filter((x) => x !== id) : [...d.linkedHabitIds, id])}
+                  options={habits.map((h) => ({ value: h.id, label: h.title }))} />
+              ) : <p className="text-[13px] text-mute rounded-card-sm bg-bg2 p-3">You don’t have any habits yet. Create one first, then link it here.</p>}
+              {errors.linked && <p className="text-[12.5px] text-red-500 mt-1">{errors.linked}</p>}
+            </div>
+          )}
         </>
       )}
 
@@ -216,8 +247,8 @@ function TaskSheet({ open, onClose, initialType, task, preset }: { open: boolean
 
       {d.type === 'challenge' && (
         <div className="grid grid-cols-2 gap-3">
-          <Field label={d.tracking === 'daily' ? 'Days to succeed' : 'Target'} hint={d.tracking === 'daily' ? `Out of ${challengeDays || '…'} days` : undefined} error={errors.target}>{(id) => (
-            <input id={id} type="number" inputMode="decimal" min={0} className="field" placeholder={d.tracking === 'daily' ? String(challengeDays || '') : '200'} value={d.target} onChange={(e) => set('target', e.target.value)} />
+          <Field label={d.tracking === 'daily' ? 'Days to succeed' : d.tracking === 'habits' ? 'Check-ins needed' : 'Target'} hint={d.tracking === 'daily' ? `Out of ${challengeDays || '…'} days` : undefined} error={errors.target}>{(id) => (
+            <input id={id} type="number" inputMode="decimal" min={0} className="field" placeholder={d.tracking === 'daily' ? String(challengeDays || '') : d.tracking === 'habits' ? '15' : '200'} value={d.target} onChange={(e) => set('target', e.target.value)} />
           )}</Field>
           {d.tracking === 'amount' && (
             <Field label="Unit">{(id) => <input id={id} className="field" placeholder="£, books, workouts…" maxLength={16} value={d.unit} onChange={(e) => set('unit', e.target.value)} />}</Field>
@@ -275,7 +306,8 @@ function RewardSheet({ open, onClose, reward, linkTo }: { open: boolean; onClose
     : r.link === 'challenge' ? live.filter((t) => t.type === 'challenge')
     : r.link === 'habits' ? live.filter((t) => t.type === 'habit') : [];
 
-  const pickImage = async (f?: File) => {
+  const [crop, setCrop] = useState<CropRequest | null>(null);
+  const pickImage = async (f?: Blob) => {
     if (!f) return;
     const id = await storeImage(f, 1200);
     if (id) { if (r.imageId && r.imageId !== reward?.imageId) await deleteImage(r.imageId); set('imageId', id); }
@@ -302,8 +334,9 @@ function RewardSheet({ open, onClose, reward, linkTo }: { open: boolean; onClose
         {img ? <img src={img} alt="" className="h-full w-full object-cover" /> : (
           <span className="absolute inset-0 grid place-items-center text-accentink text-[13.5px]"><span className="flex flex-col items-center gap-1"><Camera size={22} />Add a photo (optional)</span></span>
         )}
-        <input type="file" accept="image/*" className="sr-only" onChange={(e) => pickImage(e.target.files?.[0])} />
+        <input type="file" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setCrop({ file: f, aspect: 2.6, outWidth: 1200, title: 'Position photo' }); e.target.value = ''; }} />
       </label>
+      <Cropper req={crop} onCancel={() => setCrop(null)} onDone={(b) => { setCrop(null); pickImage(b); }} />
       <Field label="Reward" error={err.title}>{(id) => <input id={id} className="field" maxLength={80} placeholder="Buy the dress I’ve been eyeing" value={r.title} onChange={(e) => set('title', e.target.value)} />}</Field>
       <Field label="Description (optional)">{(id) => <textarea id={id} className="field min-h-[64px]" maxLength={300} value={r.description ?? ''} onChange={(e) => set('description', e.target.value)} />}</Field>
       <p className="text-[13px] font-medium text-ink/80 mb-2">Type</p>

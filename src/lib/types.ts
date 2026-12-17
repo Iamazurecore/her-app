@@ -19,8 +19,14 @@ export interface Recurrence {
   interval?: number;
 }
 
-/** A challenge is either checked in day by day, or tracked by logging amounts. */
-export type ChallengeTracking = 'daily' | 'amount';
+/**
+ * How a challenge measures progress:
+ * - daily:  its own yes/no check-in each day
+ * - amount: logged amounts (e.g. £ saved, books read)
+ * - habits: counts completed check-ins of linked habits, so ticking off a
+ *           habit automatically moves the challenge forward
+ */
+export type ChallengeTracking = 'daily' | 'amount' | 'habits';
 
 export interface PausePeriod {
   /** First paused day (inclusive). */
@@ -53,6 +59,8 @@ export interface Task {
   target?: number;
   unit?: string;
   successCriteria?: string;
+  /** Habits whose check-ins count toward a `habits` challenge. */
+  linkedHabitIds?: string[];
   // Lifecycle
   status: TaskStatus;
   pauses: PausePeriod[];

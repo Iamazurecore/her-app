@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useState } from 'react';
-import { FlowerSprig, Sparkle } from '../components/decor';
+import { FlowerSprig } from '../components/decor';
 import { Button, Segmented } from '../components/ui';
 import { updateProfile } from '../lib/actions';
 import { requestPersistence } from '../lib/db';
@@ -19,7 +19,7 @@ export function Onboarding() {
       <FlowerSprig className="absolute -right-6 top-10 w-56 text-accent" />
       <FlowerSprig className="absolute -left-10 bottom-40 w-48 text-accent/60 -scale-x-100 rotate-12" />
       <div className="relative flex-1 flex flex-col justify-center max-w-sm mx-auto w-full">
-        <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="font-display italic text-[84px] leading-none text-accentink">her<Sparkle className="inline-block align-top ml-1 text-accent" size={22} /></motion.p>
+        <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="font-display italic text-[84px] leading-none text-accentink">her</motion.p>
         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="text-[17px] text-ink/80 mt-4 max-w-[28ch]">
           A little space of your own — for your goals, gentle habits, glowing streaks and the rewards you earn along the way.
         </motion.p>

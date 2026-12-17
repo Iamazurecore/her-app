@@ -121,6 +121,8 @@ export function applyTheme(s: AppSettings) {
         '--accentink': trip(contrast(acc, white) >= 4.5 ? acc : mix(acc, black, 0.32)),
       };
   vars['--accent'] = trip(acc);
+  // the 'side' of raised buttons: a deeper shade of the accent
+  vars['--accentdeep'] = trip(mix(acc, black, dark ? 0.45 : 0.28));
   vars['--onaccent'] = trip(contrast(acc, white) >= 3 ? white : plum);
   vars['--font-display'] = FONTS[s.font];
   vars['--font-body'] = s.font === 'nunito' ? FONTS.nunito : "'DM Sans', system-ui, sans-serif";
